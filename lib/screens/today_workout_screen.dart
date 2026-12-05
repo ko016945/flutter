@@ -333,6 +333,9 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('완료한 ${routine.completedSets}세트를 기록에 저장했습니다.'),
+        // SnackBars with an action persist by default; close this one on its own.
+        persist: false,
+        duration: const Duration(seconds: 4),
         action: widget.onNavigateToHistory == null
             ? null
             : SnackBarAction(
