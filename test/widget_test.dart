@@ -149,7 +149,7 @@ void main() {
     expect(store.isRoutineSavedOnActiveDate, isFalse);
 
     store.toggleTodaySetCompletion(0, 0);
-    store.saveActiveRoutineAsRecord(onlyCompletedSets: true);
+    expect(store.saveActiveRoutineAsRecord(), isTrue);
     expect(store.isRoutineSavedOnActiveDate, isTrue);
 
     int exerciseCount() => store
@@ -158,7 +158,7 @@ void main() {
     final afterFirstSave = exerciseCount();
     expect(afterFirstSave, exercisesBefore + 1);
 
-    store.saveActiveRoutineAsRecord(onlyCompletedSets: true);
+    expect(store.saveActiveRoutineAsRecord(), isFalse);
     expect(exerciseCount(), afterFirstSave);
 
     // Deleting every record on that day allows saving again
@@ -166,8 +166,34 @@ void main() {
       store.deleteRecord(record.id);
     }
     expect(store.isRoutineSavedOnActiveDate, isFalse);
-    store.saveActiveRoutineAsRecord(onlyCompletedSets: true);
+    expect(store.saveActiveRoutineAsRecord(), isTrue);
     expect(exerciseCount(), 1);
+  });
+
+  test('Only completed sets are saved; nothing is saved with no completed sets',
+      () {
+    final store = WorkoutStore(initialDate: DateTime(2026, 11, 3));
+    final recordsBefore = store.records.length;
+    final volumeBefore = store.totalRecordedVolume;
+
+    // No completed sets -> nothing is recorded
+    expect(store.saveActiveRoutineAsRecord(), isFalse);
+    expect(store.records.length, recordsBefore);
+    expect(store.totalRecordedVolume, volumeBefore);
+    expect(store.isRoutineSavedOnActiveDate, isFalse);
+
+    // Tuesday routine: 바벨로우 4 x 60kg x 10. Complete 2 of its sets only.
+    store.toggleTodaySetCompletion(1, 0);
+    store.toggleTodaySetCompletion(1, 1);
+    expect(store.saveActiveRoutineAsRecord(), isTrue);
+
+    final saved = store
+        .recordsForDate(DateTime(2026, 11, 3))
+        .expand((r) => r.exercises)
+        .last;
+    expect(saved.name, '바벨로우');
+    expect(saved.sets, 2);
+    expect(store.totalRecordedVolume, volumeBefore + 2 * 60 * 10);
   });
 
   testWidgets(
@@ -176,16 +202,41 @@ void main() {
       final store = WorkoutStore(initialDate: DateTime(2026, 11, 3));
       await tester.pumpWidget(HealthFlutterApp(store: store));
 
-      // No save button until a set is completed
-      expect(find.textContaining('세트 기록 저장'), findsNothing);
-      expect(find.textContaining('기록 저장하기'), findsNothing);
+      // With no completed sets, saving shows guidance and records nothing
+      final recordsBefore = store.records.length;
+      await tester.scrollUntilVisible(
+        find.text('기록 저장'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('체크한 세트만 기록에 저장돼요.'), findsOneWidget);
+      await tester.tap(find.text('기록 저장'));
+      await tester.pump();
+      expect(find.textContaining('아직 완료한 세트가 없습니다.'), findsOneWidget);
+      expect(store.records.length, recordsBefore);
+      expect(store.isRoutineSavedOnActiveDate, isFalse);
+      // Clear the guidance SnackBar so it doesn't cover the rest timer banner
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
 
+      await tester.scrollUntilVisible(
+        find.text('풀업'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('풀업'));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.check).first);
       await tester.pump();
+      expect(find.text('휴식 중 · 풀업'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.close).last);
       await tester.pump();
+      expect(find.text('휴식 중 · 풀업'), findsNothing);
 
       await tester.scrollUntilVisible(
         find.text('완료한 1세트 기록 저장'),

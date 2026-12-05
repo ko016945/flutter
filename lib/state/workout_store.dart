@@ -472,29 +472,29 @@ class WorkoutStore extends ChangeNotifier {
     _persist();
   }
 
-  /// Logs exercises from the active routine as a workout record for [activeDate].
-  /// When [onlyCompletedSets] is true and completed sets exist, logs only those sets.
-  /// Does nothing if the routine was already saved on [activeDate], so the
-  /// same workout is never recorded twice.
-  void saveActiveRoutineAsRecord({
-    bool onlyCompletedSets = false,
+  /// Logs only the completed sets of the active routine as a workout record
+  /// for [activeDate], so sets that were never done are not recorded.
+  ///
+  /// Returns `false` and saves nothing when no set is completed or the
+  /// routine was already saved on [activeDate].
+  bool saveActiveRoutineAsRecord({
     int durationMinutes = 0,
     String memo = '',
   }) {
     final routine = activeRoutine;
-    if (routine.exercises.isEmpty || isRoutineSavedOnActiveDate) return;
+    if (routine.exercises.isEmpty ||
+        isRoutineSavedOnActiveDate ||
+        routine.completedSets == 0) {
+      return false;
+    }
 
     final bodyPart = _inferBodyPart(routine.categoryLabel);
-    final hasAnyCompleted = routine.completedSets > 0;
-    var savedAny = false;
 
     for (final exercise in routine.exercises) {
-      final targetEntries = (onlyCompletedSets && hasAnyCompleted)
-          ? exercise.entries.where((s) => s.isCompleted).toList()
-          : exercise.entries;
+      final targetEntries =
+          exercise.entries.where((s) => s.isCompleted).toList();
       if (targetEntries.isEmpty) continue;
 
-      savedAny = true;
       _upsertExercise(
         date: _activeDate,
         bodyPart: bodyPart,
@@ -511,11 +511,11 @@ class WorkoutStore extends ChangeNotifier {
         ),
       );
     }
-    if (!savedAny) return;
     _routineSavedDates.add(_activeDate);
     _sortRecords();
     notifyListeners();
     _persist();
+    return true;
   }
 
   String _inferBodyPart(String categoryLabel) {

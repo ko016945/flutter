@@ -299,15 +299,28 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
       return;
     }
 
+    if (routine.completedSets == 0) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              '아직 완료한 세트가 없습니다.\n세트를 마칠 때마다 ✓를 눌러 체크한 뒤 저장해 주세요.',
+            ),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      return;
+    }
+
     final durationMins = _sessionSeconds > 0
         ? (_sessionSeconds / 60).ceil().clamp(1, 300)
         : 0;
-    final onlyCompleted = routine.completedSets > 0;
 
-    widget.store.saveActiveRoutineAsRecord(
-      onlyCompletedSets: onlyCompleted,
+    final saved = widget.store.saveActiveRoutineAsRecord(
       durationMinutes: durationMins,
     );
+    if (!saved) return;
 
     if (_isSessionRunning) {
       _sessionTimer?.cancel();
@@ -319,11 +332,7 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          onlyCompleted
-              ? '완료한 ${routine.completedSets}세트를 기록에 저장했습니다.'
-              : '${routine.categoryLabel} 루틴을 기록에 저장했습니다.',
-        ),
+        content: Text('완료한 ${routine.completedSets}세트를 기록에 저장했습니다.'),
         action: widget.onNavigateToHistory == null
             ? null
             : SnackBarAction(
@@ -561,8 +570,7 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
                           ),
                   ),
                   const SizedBox(height: 16),
-                  if (routine.exercises.isNotEmpty &&
-                      (completedSets > 0 || isRoutineSaved)) ...[
+                  if (routine.exercises.isNotEmpty) ...[
                     ElevatedButton.icon(
                       onPressed: isRoutineSaved
                           ? null
@@ -574,17 +582,21 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
                       label: Text(
                         isRoutineSaved
                             ? '오늘 운동 기록 저장 완료'
-                            : completedSets >= totalSets
-                                ? '오늘 운동 완료! 기록 저장하기'
-                                : '완료한 $completedSets세트 기록 저장',
+                            : completedSets == 0
+                                ? '기록 저장'
+                                : completedSets >= totalSets
+                                    ? '오늘 운동 완료! 기록 저장하기'
+                                    : '완료한 $completedSets세트 기록 저장',
                       ),
                     ),
-                    if (isRoutineSaved) ...[
+                    if (isRoutineSaved || completedSets == 0) ...[
                       const SizedBox(height: 6),
-                      const Text(
-                        '저장한 기록은 기록 목록 탭에서 수정할 수 있어요.',
+                      Text(
+                        isRoutineSaved
+                            ? '저장한 기록은 기록 목록 탭에서 수정할 수 있어요.'
+                            : '체크한 세트만 기록에 저장돼요.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
                         ),
