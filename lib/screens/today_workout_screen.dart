@@ -305,7 +305,7 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
         ..showSnackBar(
           const SnackBar(
             content: Text(
-              '아직 완료한 세트가 없습니다.\n세트를 마칠 때마다 ✓를 눌러 체크한 뒤 저장해 주세요.',
+              '아직 완료한 세트가 없습니다.\n세트를 마칠 때마다 체크 버튼을 누른 뒤 저장해 주세요.',
             ),
             duration: Duration(seconds: 3),
           ),
