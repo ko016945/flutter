@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>헬스 기록 앱 — 기말 발표 (2023136099 최형선)</title>
+<title>짐노트 — 기말 발표 (2023136099 최형선)</title>
 <style>
 :root{--green:#144d36;--deep:#0e3a28;--mint:#dcebe3;--paper:#f4f6f5;--ink:#1a221e;--muted:#5d6a64;--line:#dce4df;--todo:#a74420}
 *{box-sizing:border-box}
@@ -24,6 +24,7 @@ h2{font-size:clamp(28px,3.2vw,48px);line-height:1.2;margin:2vh 0 2vh;color:var(-
 .shot{height:100%;max-height:74vh;display:flex;flex-direction:column;align-items:center;gap:.8vh}
 .shot img{height:100%;min-height:0;border-radius:18px;box-shadow:0 10px 30px #0002;background:#fff}
 .shot span{font-size:clamp(14px,1.2vw,18px);font-weight:700;color:var(--green)}
+.tri{display:flex;gap:1.4vw;height:100%;max-height:76vh;min-height:0}.tri .shot{max-height:none}.tri .shot img{height:auto;max-height:64vh;width:auto}.shot em{font-style:normal;font-size:clamp(12px,1vw,15px);color:var(--muted);margin-top:-.6vh}
 .big{font-size:clamp(20px,2vw,30px);line-height:1.45;margin:0}
 .arrow{color:var(--green);font-weight:800}
 .rows{display:grid;grid-template-columns:auto 1fr;gap:1.2vh 1.4vw;align-items:start}
@@ -42,37 +43,41 @@ video{height:100%;max-height:76vh;border-radius:18px;box-shadow:0 10px 30px #000
 
 <!-- 1. 주제와 사용자 -->
 <section class="slide active">
-<div class="top"><span>기말 발표 · 2023136099 최형선</span><span class="num">01 / 05</span></div>
+<div class="top"><span>기말 발표 · 2023136099 최형선</span><span class="num">01 / 04</span></div>
 <div class="body">
   <div class="col">
-    <h1>세트를 끝낼 때마다 체크하면<br>실제로 한 운동만 남는<br>헬스 기록 앱</h1>
-    <div class="card"><h3>누가 쓰나요?</h3><p>헬스장에서 <b>정해 둔 루틴대로 혼자 운동하는 사람</b></p></div>
+    <h1 style="font-size:clamp(44px,5.2vw,80px);margin-bottom:.6vh">짐노트</h1><p style="font-size:clamp(20px,2vw,30px);line-height:1.4;margin:0 0 1.5vh;color:var(--green);font-weight:700">운동 루틴과 기록을<br>한 곳에서 관리하는 헬스 기록 앱</p>
+    <div class="card"><h3>누가 쓰나요?</h3><p>헬스장에서 <b>꾸준한 운동 습관을 만들고 싶은 사람</b></p></div>
     <div class="card"><h3>앱으로 무엇을 하나요?</h3><p>요일별 루틴을 보고 → 세트를 끝낼 때마다 체크하고 → <b>체크한 세트만</b> 기록으로 저장합니다.</p></div>
   </div>
-  <div class="shot"><img src="screens/00_첫화면.png" alt="오늘의 운동 첫 화면"><span>오늘의 운동 화면</span></div>
+  <div class="tri">
+    <div class="shot"><img src="screens/00_첫화면.png" alt="오늘의 운동"><span>① 오늘의 운동</span><em>루틴 보고 세트 체크</em></div>
+    <div class="shot"><img src="screens/07_운동기록추가.png" alt="운동 기록 추가"><span>② 운동 기록</span><em>루틴 밖 운동 직접 추가</em></div>
+    <div class="shot"><img src="screens/06_기록목록.png" alt="기록 목록"><span>③ 기록 목록</span><em>날짜별로 다시 확인</em></div>
+  </div>
 </div>
 <div class="foot"><span>발표 약 20초</span><span>←/→ 키로 넘기기</span></div>
 </section>
 
 <!-- 2. 문제, 사실, 가정, 핵심 가치 -->
 <section class="slide">
-<div class="top"><span>문제와 핵심 가치</span><span class="num">02 / 05</span></div>
-<h2>세트 사이 짧은 휴식에 기록까지 하기는 어렵습니다</h2>
+<div class="top"><span>문제와 핵심 가치</span><span class="num">02 / 04</span></div>
+<h2>쉬었다가 다시 가면 "마지막에 뭘 했지?"</h2>
 <div class="body">
   <div class="col">
-    <div class="card"><h3>불편한 상황 → 생기는 손해</h3><p>휴식 1~2분 동안 메모장에 무게·횟수를 적어야 함 <span class="arrow">→</span> 빠뜨리거나 틀리게 적어 <b>다음 운동의 무게를 정할 근거가 사라짐</b></p></div>
-    <div class="card"><h3>내가 확인한 사실</h3><p class="todo">[본인 경험 한 가지] — [어떻게 확인했는지]</p></div>
-    <div class="card"><h3>아직 확인하지 못한 가정</h3><p class="todo">[가정 한 가지] — [누구에게 무엇을 묻거나 관찰하면 확인되는지]</p></div>
-    <div class="card"><h3>핵심 가치</h3><p><b>세트 체크 버튼</b> 한 번이 곧 기록 <span class="arrow">→</span> 운동이 끝난 뒤 따로 정리할 필요 없이, 실제로 한 세트만 기록에 남습니다.</p></div>
+    <div class="card"><h3>불편한 상황 → 생기는 손해</h3><p>아프거나 바빠서 며칠 쉬고 다시 가면, 마지막으로 <b>언제 무슨 운동을 했는지</b> 기억나지 않음 <span class="arrow">→</span> 어디서부터, 무게를 얼마로 할지 몰라 <b>운동 흐름이 끊김</b></p></div>
+    <div class="card"><h3>내가 확인한 사실</h3><p>몸이 아파 한동안 헬스장을 못 갔다가 다시 가려니, <b>마지막 운동이 언제 무엇이었는지</b> 기억나지 않았음 — <b>제가 직접 겪은 일</b></p></div>
+    <div class="card"><h3>아직 확인하지 못한 가정</h3><p>이 앱이 <b>꾸준한 운동 습관</b>에 실제로 도움이 되는지는 아직 모름 <span class="arrow">→</span> 2주 동안 써 보며 주간 목표(주 4일) 달성을 보고, 친구에게 "쉬었다 다시 시작할 때 도움이 됐는지" 물어 확인</p></div>
+    <div class="card"><h3>핵심 가치</h3><p><b>세트 체크</b>만 하면 날짜별로 기록이 쌓임 <span class="arrow">→</span> 쉬었다 와도 <b>기록 목록</b>에서 마지막 운동을 바로 보고 이어서 시작</p></div>
   </div>
-  <div class="shot"><img src="screens/02_세트체크_휴식타이머.png" alt="세트 체크와 휴식 타이머"><span>👉 세트 체크 버튼 · 휴식 타이머</span></div>
+  <div class="shot"><img src="screens/06_기록목록.png" alt="날짜별 기록 목록"><span>👉 날짜별 기록 목록</span></div>
 </div>
-<div class="foot"><span>오른쪽 화면의 체크 버튼을 손가락으로 가리키며 설명</span><span>발표 약 40초</span></div>
+<div class="foot"><span>오른쪽 화면의 날짜별 기록을 손가락으로 가리키며 설명</span><span>발표 약 35초</span></div>
 </section>
 
 <!-- 3. 개발 과정과 목표 달성 -->
 <section class="slide">
-<div class="top"><span>개발 과정 · 목표 달성</span><span class="num">03 / 05</span></div>
+<div class="top"><span>개발 과정 · 목표 달성</span><span class="num">03 / 04</span></div>
 <h2>하지 않은 운동이 기록되던 문제를 고쳤습니다</h2>
 <div class="body two-img">
   <div class="col">
@@ -97,7 +102,7 @@ video{height:100%;max-height:76vh;border-radius:18px;box-shadow:0 10px 30px #000
 
 <!-- 4. 프롬프트·컨텍스트 엔지니어링 -->
 <section class="slide">
-<div class="top"><span>AI 활용 (프롬프트 · 컨텍스트 엔지니어링)</span><span class="num">04 / 05</span></div>
+<div class="top"><span>AI 활용 (프롬프트 · 컨텍스트 엔지니어링)</span><span class="num">04 / 04</span></div>
 <h2>AI에 맡긴 일 한 건: "사용자 입장 리뷰 → 구현"</h2>
 <div class="rows ai" style="margin-top:2vh">
   <div class="k">요청</div><div class="v">"사용자 입장에서 앱을 리뷰해 줘" · 조건: <b>"코드는 수정하지 말고 제안만, 우선순위대로"</b></div>
@@ -106,24 +111,7 @@ video{height:100%;max-height:76vh;border-radius:18px;box-shadow:0 10px 30px #000
   <div class="k">작업 규칙</div><div class="v">AGENTS.md: <b>"답변 끝에 이해도(%)를 표시하고, 불확실하면 밝힌다"</b> → "2번도 구현해 줘"에 AI가 "리뷰 표 2번으로 이해 (90%)"라고 밝혀 엉뚱한 구현을 막음</div>
   <div class="k">워크플로우</div><div class="v">리뷰 → 구현 → 자동 테스트 → 실제 화면 확인 → PRD 버전 기록·커밋<br>→ 테스트에서 <b>원래부터 실패하던 테스트 2개</b>, 화면 확인에서 <b>알림 문제</b>를 찾아 고침</div>
 </div>
-<div class="foot"><span>같은 작업 한 건으로 다섯 항목을 설명</span><span>발표 약 40초</span></div>
-</section>
-
-<!-- 5. 시연 -->
-<section class="slide">
-<div class="top"><span>핵심 기능 시연</span><span class="num">05 / 05</span></div>
-<div class="body" style="grid-template-columns:auto 1fr;align-items:center">
-  <video src="demo.mp4" poster="screens/demo_poster.png" controls preload="auto"></video>
-  <div class="steps">
-    <h2 style="margin-top:0">40초 시연: 운동 한 번을 기록하기</h2>
-    <div><b>①</b> 요일별 루틴 확인</div>
-    <div><b>②</b> 체크 없이 저장 → 기록되지 않음</div>
-    <div><b>③</b> 세트 체크 → 진행률 · 휴식 타이머</div>
-    <div><b>④</b> 완료한 2세트만 저장 → 중복 저장 방지</div>
-    <div><b>⑤</b> 기록 목록에서 2세트만 확인</div>
-  </div>
-</div>
-<div class="foot"><span>영상을 클릭하면 재생 · 파일: presentation/demo.mp4</span><span>발표 약 2분 15초 + 시연 40초 = 약 2분 55초</span></div>
+<div class="foot"><span>같은 작업 한 건으로 다섯 항목을 설명 · 이어서 시연 영상(demo.mp4, 52초)</span><span>발표 약 35초</span></div>
 </section>
 
 <script>
