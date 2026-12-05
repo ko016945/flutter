@@ -29,6 +29,9 @@ class WorkoutStore extends ChangeNotifier {
   int _weeklyGoalDays = 4;
   int _idSeed = 0;
 
+  /// Dates on which the day's routine was saved via [saveActiveRoutineAsRecord].
+  final Set<DateTime> _routineSavedDates = {};
+
   static DateTime _normalizeDate(DateTime date) =>
       DateTime(date.year, date.month, date.day);
 
@@ -120,6 +123,11 @@ class WorkoutStore extends ChangeNotifier {
 
   /// Whether [activeDate] already has at least one saved workout record.
   bool get hasRecordOnActiveDate => recordsForDate(_activeDate).isNotEmpty;
+
+  /// Whether [activeDate]'s routine has already been saved as a record.
+  /// Becomes false again if every record on that date is deleted.
+  bool get isRoutineSavedOnActiveDate =>
+      _routineSavedDates.contains(_activeDate) && hasRecordOnActiveDate;
 
   /// Consecutive workout days ending on [todayDate] (or yesterday if today has no record yet).
   int get currentStreakDays {
@@ -236,6 +244,19 @@ class WorkoutStore extends ChangeNotifier {
         _weeklyGoalDays = savedWeeklyGoal.clamp(1, 7);
       }
 
+      final rawSavedDates = decoded['routineSavedDates'] as List<dynamic>?;
+      if (rawSavedDates != null) {
+        _routineSavedDates
+          ..clear()
+          ..addAll(
+            rawSavedDates
+                .whereType<String>()
+                .map(DateTime.tryParse)
+                .whereType<DateTime>()
+                .map(_normalizeDate),
+          );
+      }
+
       notifyListeners();
     } catch (_) {
       // Keep default in-memory state if persisted data is malformed.
@@ -248,6 +269,8 @@ class WorkoutStore extends ChangeNotifier {
       'defaultSets': _defaultSets,
       'defaultRestSeconds': _defaultRestSeconds,
       'weeklyGoalDays': _weeklyGoalDays,
+      'routineSavedDates':
+          _routineSavedDates.map((d) => d.toIso8601String()).toList(),
       'routines': allRoutines.map((r) => r.toJson()).toList(),
       'records': _records.map((r) => r.toJson()).toList(),
     });
@@ -451,16 +474,19 @@ class WorkoutStore extends ChangeNotifier {
 
   /// Logs exercises from the active routine as a workout record for [activeDate].
   /// When [onlyCompletedSets] is true and completed sets exist, logs only those sets.
+  /// Does nothing if the routine was already saved on [activeDate], so the
+  /// same workout is never recorded twice.
   void saveActiveRoutineAsRecord({
     bool onlyCompletedSets = false,
     int durationMinutes = 0,
     String memo = '',
   }) {
     final routine = activeRoutine;
-    if (routine.exercises.isEmpty) return;
+    if (routine.exercises.isEmpty || isRoutineSavedOnActiveDate) return;
 
     final bodyPart = _inferBodyPart(routine.categoryLabel);
     final hasAnyCompleted = routine.completedSets > 0;
+    var savedAny = false;
 
     for (final exercise in routine.exercises) {
       final targetEntries = (onlyCompletedSets && hasAnyCompleted)
@@ -468,6 +494,7 @@ class WorkoutStore extends ChangeNotifier {
           : exercise.entries;
       if (targetEntries.isEmpty) continue;
 
+      savedAny = true;
       _upsertExercise(
         date: _activeDate,
         bodyPart: bodyPart,
@@ -484,6 +511,8 @@ class WorkoutStore extends ChangeNotifier {
         ),
       );
     }
+    if (!savedAny) return;
+    _routineSavedDates.add(_activeDate);
     _sortRecords();
     notifyListeners();
     _persist();
@@ -646,6 +675,7 @@ class WorkoutStore extends ChangeNotifier {
     _defaultSets = 4;
     _defaultRestSeconds = 90;
     _weeklyGoalDays = 4;
+    _routineSavedDates.clear();
     _sortRecords();
     notifyListeners();
     _persist();

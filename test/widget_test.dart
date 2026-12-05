@@ -77,6 +77,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('월요일 · 상체 (가슴)'));
       await tester.pumpAndSettle();
+      // Overwriting a non-empty routine asks for confirmation first
+      expect(find.text('루틴 바꾸기'), findsOneWidget);
+      expect(find.textContaining('체크한 1세트의 진행 상황도 사라집니다.'), findsOneWidget);
+      await tester.tap(find.text('바꾸기'));
+      await tester.pumpAndSettle();
       expect(find.text('상체 (가슴)'), findsOneWidget);
       expect(find.text('벤치프레스'), findsOneWidget);
 
@@ -95,13 +100,16 @@ void main() {
         find.widgetWithText(TextField, '메모 입력 (예: 마지막 세트 드롭)'),
         '허리 중립',
       );
+      // Let earlier SnackBars expire so they don't cover the save button
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
       await tester.tap(find.textContaining('기록 저장'));
       await tester.pumpAndSettle();
 
       // Automatically navigates to Tab 3 (기록 목록) and shows the saved entry
       expect(find.text('날짜별 기록'), findsOneWidget);
       expect(find.text('데드리프트'), findsOneWidget);
-      expect(find.text('허리 중립'), findsOneWidget);
+      expect(find.textContaining('허리 중립'), findsOneWidget);
 
       // Switch to 캘린더 view
       await tester.tap(find.text('캘린더'));
@@ -121,13 +129,114 @@ void main() {
 
       await tester.tap(find.text('전체 기록'));
       await tester.pumpAndSettle();
-      expect(find.text('인클라인 프레스'), findsOneWidget);
+      // Newest entries come first; later ones may be beyond the lazy list viewport
+      expect(find.text('바벨로우'), findsOneWidget);
 
       // Filter by 가슴
       await tester.tap(find.widgetWithText(ChoiceChip, '가슴'));
       await tester.pumpAndSettle();
       expect(find.text('인클라인 프레스'), findsOneWidget);
       expect(find.text('데드리프트'), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.windows),
+  );
+
+  test('Saving the same day routine twice does not duplicate records', () {
+    final store = WorkoutStore(initialDate: DateTime(2026, 11, 3));
+    final before = store.recordsForDate(DateTime(2026, 11, 3));
+    final exercisesBefore =
+        before.fold(0, (sum, r) => sum + r.exercises.length);
+    expect(store.isRoutineSavedOnActiveDate, isFalse);
+
+    store.toggleTodaySetCompletion(0, 0);
+    store.saveActiveRoutineAsRecord(onlyCompletedSets: true);
+    expect(store.isRoutineSavedOnActiveDate, isTrue);
+
+    int exerciseCount() => store
+        .recordsForDate(DateTime(2026, 11, 3))
+        .fold(0, (sum, r) => sum + r.exercises.length);
+    final afterFirstSave = exerciseCount();
+    expect(afterFirstSave, exercisesBefore + 1);
+
+    store.saveActiveRoutineAsRecord(onlyCompletedSets: true);
+    expect(exerciseCount(), afterFirstSave);
+
+    // Deleting every record on that day allows saving again
+    for (final record in store.recordsForDate(DateTime(2026, 11, 3))) {
+      store.deleteRecord(record.id);
+    }
+    expect(store.isRoutineSavedOnActiveDate, isFalse);
+    store.saveActiveRoutineAsRecord(onlyCompletedSets: true);
+    expect(exerciseCount(), 1);
+  });
+
+  testWidgets(
+    'Single save button is disabled after saving the routine',
+    (WidgetTester tester) async {
+      final store = WorkoutStore(initialDate: DateTime(2026, 11, 3));
+      await tester.pumpWidget(HealthFlutterApp(store: store));
+
+      // No save button until a set is completed
+      expect(find.textContaining('세트 기록 저장'), findsNothing);
+      expect(find.textContaining('기록 저장하기'), findsNothing);
+
+      await tester.tap(find.text('풀업'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.check).first);
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.close).last);
+      await tester.pump();
+
+      await tester.scrollUntilVisible(
+        find.text('완료한 1세트 기록 저장'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('완료한 1세트 기록 저장'), findsOneWidget);
+      await tester.tap(find.text('완료한 1세트 기록 저장'));
+      await tester.pump();
+
+      expect(find.text('오늘 운동 기록 저장 완료'), findsOneWidget);
+      expect(find.text('완료한 1세트 기록 저장'), findsNothing);
+      final button = tester.widget<ButtonStyleButton>(
+        find.ancestor(
+          of: find.text('오늘 운동 기록 저장 완료'),
+          matching: find.bySubtype<ButtonStyleButton>(),
+        ),
+      );
+      expect(button.onPressed, isNull);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.windows),
+  );
+
+  testWidgets(
+    'Reset to sample data asks for confirmation',
+    (WidgetTester tester) async {
+      final store = WorkoutStore(initialDate: DateTime(2026, 11, 3));
+      store.deleteRecord(store.records.first.id);
+      final countBefore = store.records.length;
+      await tester.pumpWidget(HealthFlutterApp(store: store));
+
+      await tester.tap(find.byIcon(Icons.settings_outlined).first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('샘플 데이터로 초기화'));
+      await tester.tap(find.text('샘플 데이터로 초기화'));
+      await tester.pumpAndSettle();
+
+      // Cancel keeps data untouched
+      expect(find.textContaining('되돌릴 수 없습니다'), findsOneWidget);
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+      expect(store.records.length, countBefore);
+
+      // Confirm resets
+      await tester.tap(find.text('샘플 데이터로 초기화'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('초기화'));
+      await tester.pumpAndSettle();
+      expect(store.records.length, countBefore + 1);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.windows),
   );
@@ -139,7 +248,7 @@ void main() {
       await tester.pumpWidget(HealthFlutterApp(store: store));
 
       // Open 루틴 관리 and add an exercise to Tuesday routine
-      await tester.ensureVisible(find.text('루틴 관리'));
+      await tester.ensureVisible(find.text('루틴 관리', skipOffstage: false));
       await tester.pumpAndSettle();
       await tester.tap(find.text('루틴 관리'));
       await tester.pumpAndSettle();

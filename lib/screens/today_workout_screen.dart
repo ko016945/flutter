@@ -169,10 +169,25 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  onTap: () {
+                  onTap: () async {
+                    final current = widget.store.activeRoutine;
+                    if (current.exercises.isNotEmpty) {
+                      final completed = current.completedSets;
+                      final confirmed = await showConfirmDialog(
+                        context: sheetContext,
+                        title: '루틴 바꾸기',
+                        message:
+                            '${current.dayLabel} 루틴(${current.categoryLabel})을 '
+                            '${routine.dayLabel} 루틴(${routine.categoryLabel})으로 바꿀까요?'
+                            '${completed > 0 ? '\n체크한 $completed세트의 진행 상황도 사라집니다.' : ''}',
+                        confirmLabel: '바꾸기',
+                      );
+                      if (!confirmed || !sheetContext.mounted) return;
+                    }
                     widget.store.loadRoutineIntoActiveDay(routine.weekday);
                     setState(() => _expandedIndex = null);
                     Navigator.of(sheetContext).pop();
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -276,6 +291,7 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
   }
 
   void _saveRoutineToHistory(BuildContext context, WorkoutRoutine routine) {
+    if (widget.store.isRoutineSavedOnActiveDate) return;
     if (routine.exercises.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('저장할 운동 종목이 없습니다.')),
@@ -331,6 +347,7 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
         final isToday = store.isActiveDateToday;
         final streakDays = store.currentStreakDays;
         final hasRecordOnDay = store.hasRecordOnActiveDate;
+        final isRoutineSaved = store.isRoutineSavedOnActiveDate;
 
         return DarkHeaderPage(
           title: '오늘의 운동',
@@ -406,64 +423,31 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
                       completedSets: completedSets,
                       totalSets: totalSets,
                       hasRecordOnDay: hasRecordOnDay,
-                      onSave: () => _saveRoutineToHistory(context, routine),
                     ),
                   const SizedBox(height: 10),
                   WorkoutSectionCard(
                     headerIcon: Icons.fitness_center,
                     headerTitle: routine.categoryLabel,
-                    trailing: routine.exercises.isEmpty
+                    trailing: routine.exercises.isEmpty || completedSets == 0
                         ? null
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (completedSets > 0)
-                                TextButton(
-                                  onPressed: store.resetTodayCompletions,
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.textSecondary,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 6,
-                                    ),
-                                    minimumSize: const Size(40, 32),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  child: const Text(
-                                    '초기화',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              TextButton.icon(
-                                onPressed: () =>
-                                    _saveRoutineToHistory(context, routine),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.primary,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 6,
-                                  ),
-                                  minimumSize: const Size(44, 32),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                icon: const Icon(
-                                  Icons.check_circle_outline,
-                                  size: 16,
-                                ),
-                                label: const Text(
-                                  '기록 저장',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
+                        : TextButton(
+                            onPressed: store.resetTodayCompletions,
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.textSecondary,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 6,
                               ),
-                            ],
+                              minimumSize: const Size(40, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: const Text(
+                              '초기화',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                     child: routine.exercises.isEmpty
                         ? Padding(
@@ -577,16 +561,35 @@ class _TodayWorkoutScreenState extends State<TodayWorkoutScreen> {
                           ),
                   ),
                   const SizedBox(height: 16),
-                  if (completedSets > 0 && routine.exercises.isNotEmpty) ...[
+                  if (routine.exercises.isNotEmpty &&
+                      (completedSets > 0 || isRoutineSaved)) ...[
                     ElevatedButton.icon(
-                      onPressed: () => _saveRoutineToHistory(context, routine),
-                      icon: const Icon(Icons.task_alt, size: 20),
+                      onPressed: isRoutineSaved
+                          ? null
+                          : () => _saveRoutineToHistory(context, routine),
+                      icon: Icon(
+                        isRoutineSaved ? Icons.check_circle : Icons.task_alt,
+                        size: 20,
+                      ),
                       label: Text(
-                        completedSets >= totalSets
-                            ? '오늘 운동 완료! 기록 저장하기'
-                            : '완료한 $completedSets세트 기록 저장',
+                        isRoutineSaved
+                            ? '오늘 운동 기록 저장 완료'
+                            : completedSets >= totalSets
+                                ? '오늘 운동 완료! 기록 저장하기'
+                                : '완료한 $completedSets세트 기록 저장',
                       ),
                     ),
+                    if (isRoutineSaved) ...[
+                      const SizedBox(height: 6),
+                      const Text(
+                        '저장한 기록은 기록 목록 탭에서 수정할 수 있어요.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: () => showRoutineManagerSheet(context, store),
@@ -643,13 +646,11 @@ class _RoutineProgressCard extends StatelessWidget {
     required this.completedSets,
     required this.totalSets,
     required this.hasRecordOnDay,
-    required this.onSave,
   });
 
   final int completedSets;
   final int totalSets;
   final bool hasRecordOnDay;
-  final VoidCallback onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -688,20 +689,6 @@ class _RoutineProgressCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!hasRecordOnDay)
-                TextButton(
-                  onPressed: onSave,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(44, 36),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text(
-                    '기록 저장',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: 9),
@@ -895,12 +882,16 @@ class _TodayHeroCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          formatKoreanDate(activeDate),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                        Flexible(
+                          child: Text(
+                            formatKoreanDate(activeDate),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -1304,24 +1295,30 @@ class _ExpandableExerciseCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: onEditMeta,
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 4,
-                        ),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(Icons.timer_outlined, size: 15),
-                      label: Text(
-                        '메모 · 휴식 ${exercise.restSeconds}초',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: onEditMeta,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.textSecondary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.timer_outlined, size: 15),
+                          label: Text(
+                            '메모 · 휴식 ${exercise.restSeconds}초',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                     ),

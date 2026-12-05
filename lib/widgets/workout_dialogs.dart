@@ -171,9 +171,20 @@ Future<void> showSettingsSheet(BuildContext context, WorkoutStore store) {
                 const Divider(height: 1, color: AppColors.border),
                 const SizedBox(height: 14),
                 OutlinedButton.icon(
-                  onPressed: () {
+                  onPressed: () async {
+                    final confirmed = await showConfirmDialog(
+                      context: sheetContext,
+                      title: '샘플 데이터로 초기화',
+                      message:
+                          '지금까지 저장한 모든 운동 기록과 루틴이 삭제되고 '
+                          '샘플 데이터로 바뀝니다.\n되돌릴 수 없습니다. 계속할까요?',
+                      confirmLabel: '초기화',
+                      isDestructive: true,
+                    );
+                    if (!confirmed || !sheetContext.mounted) return;
                     store.resetToSampleData();
                     Navigator.of(sheetContext).pop();
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('루틴과 기록을 기본 샘플 데이터로 초기화했습니다.'),

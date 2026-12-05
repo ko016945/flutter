@@ -112,6 +112,43 @@ Future<double?> showNumericInputDialog({
   return result;
 }
 
+/// Asks the user to confirm an action that overwrites or deletes data.
+/// Returns `true` only when the confirm button is pressed.
+Future<bool> showConfirmDialog({
+  required BuildContext context,
+  required String title,
+  required String message,
+  required String confirmLabel,
+  bool isDestructive = false,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    useRootNavigator: false,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: isDestructive
+                  ? Theme.of(dialogContext).colorScheme.error
+                  : AppColors.primary,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      );
+    },
+  );
+  return confirmed ?? false;
+}
+
 /// Shared page frame with a dark forest-green header and rounded body container.
 class DarkHeaderPage extends StatelessWidget {
   const DarkHeaderPage({
