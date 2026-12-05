@@ -5,7 +5,7 @@ import '../state/workout_store.dart';
 import '../theme/app_theme.dart';
 import 'workout_common_widgets.dart';
 
-/// Opens a modal sheet to edit an existing [WorkoutRecord].
+/// Opens a modal sheet to edit an existing [WorkoutRecord] cleanly.
 Future<void> showEditRecordSheet(
   BuildContext context,
   WorkoutStore store,
@@ -37,6 +37,7 @@ class _EditRecordSheetState extends State<_EditRecordSheet> {
   late DateTime _date;
   late String _bodyPart;
   late List<ExerciseItem> _exercises;
+  late TextEditingController _memoController;
   final TextEditingController _newNameController = TextEditingController();
   late int _newSets;
 
@@ -48,11 +49,13 @@ class _EditRecordSheetState extends State<_EditRecordSheet> {
         ? widget.record.bodyPart
         : SampleWorkoutData.bodyParts.first;
     _exercises = List<ExerciseItem>.from(widget.record.exercises);
+    _memoController = TextEditingController(text: widget.record.memo);
     _newSets = widget.store.defaultSets;
   }
 
   @override
   void dispose() {
+    _memoController.dispose();
     _newNameController.dispose();
     super.dispose();
   }
@@ -73,11 +76,101 @@ class _EditRecordSheetState extends State<_EditRecordSheet> {
   void _addExercise() {
     final name = _newNameController.text.trim();
     if (name.isEmpty) return;
+    final preset = SampleWorkoutData.defaultPresetFor(name);
     setState(() {
-      _exercises.add(ExerciseItem(name: name, sets: _newSets));
+      _exercises.add(
+        ExerciseItem(
+          name: name,
+          sets: _newSets,
+          isCompleted: true,
+          setEntries: List<WorkoutSet>.filled(
+            _newSets,
+            WorkoutSet(
+              weight: preset.weight,
+              reps: preset.reps,
+              isCompleted: true,
+            ),
+          ),
+        ),
+      );
       _newNameController.clear();
       _newSets = widget.store.defaultSets;
     });
+  }
+
+  Future<void> _editExerciseDetail(int index) async {
+    final item = _exercises[index];
+    var weight = item.primaryWeight;
+    var reps = item.primaryReps;
+
+    await showDialog<void>(
+      context: context,
+      useRootNavigator: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text('${item.name} 상세 수정'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    '무게 (kg)',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  WeightStepperControl(
+                    weight: weight,
+                    onChanged: (v) => setDialogState(() => weight = v),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    '반복 횟수 (회)',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  SetStepperControl(
+                    height: 42,
+                    value: reps,
+                    suffix: '회',
+                    onDecrement: () {
+                      if (reps > 1) setDialogState(() => reps--);
+                    },
+                    onIncrement: () {
+                      if (reps < 200) setDialogState(() => reps++);
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('취소'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                  ),
+                  onPressed: () {
+                    final nextEntries = item.entries
+                        .map((s) => s.copyWith(weight: weight, reps: reps))
+                        .toList();
+                    setState(() {
+                      _exercises[index] = item.copyWith(
+                        setEntries: nextEntries,
+                      );
+                    });
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: const Text('적용'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   void _save() {
@@ -86,6 +179,7 @@ class _EditRecordSheetState extends State<_EditRecordSheet> {
       date: _date,
       bodyPart: _bodyPart,
       exercises: _exercises,
+      memo: _memoController.text.trim(),
     );
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -103,7 +197,7 @@ class _EditRecordSheetState extends State<_EditRecordSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
       child: SizedBox(
-        height: 580,
+        height: 600,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -210,6 +304,28 @@ class _EditRecordSheetState extends State<_EditRecordSheet> {
                 ),
               ],
             ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _memoController,
+              decoration: InputDecoration(
+                hintText: '세션 메모 (선택)',
+                filled: true,
+                fillColor: AppColors.fieldFill,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
             Expanded(
               child: _exercises.isEmpty
@@ -237,19 +353,46 @@ class _EditRecordSheetState extends State<_EditRecordSheet> {
                           child: Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  item.name,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                child: InkWell(
+                                  onTap: () => _editExerciseDetail(index),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.name,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        item.detailSummary,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
+                              IconButton(
+                                onPressed: () => _editExerciseDetail(index),
+                                icon: const Icon(
+                                  Icons.tune,
+                                  size: 18,
+                                  color: AppColors.primary,
+                                ),
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.all(6),
+                              ),
                               SizedBox(
-                                width: 124,
+                                width: 108,
                                 child: SetStepperControl(
-                                  height: 38,
+                                  height: 36,
                                   value: item.sets,
                                   onDecrement: () {
                                     if (item.sets <= 1) return;

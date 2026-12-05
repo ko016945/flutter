@@ -5,7 +5,7 @@ import '../state/workout_store.dart';
 import '../theme/app_theme.dart';
 import 'workout_common_widgets.dart';
 
-/// Opens a modal sheet for editing weekday workout routines.
+/// Opens a modal sheet for editing weekday workout routines with weight, reps, and memo.
 Future<void> showRoutineManagerSheet(
   BuildContext context,
   WorkoutStore store,
@@ -36,6 +36,8 @@ class _RoutineManagerSheetState extends State<_RoutineManagerSheet> {
   late TextEditingController _categoryController;
   final TextEditingController _newExerciseController = TextEditingController();
   late int _newExerciseSets;
+  double _newExerciseWeight = 40;
+  int _newExerciseReps = 10;
   late List<ExerciseItem> _exercises;
 
   @override
@@ -80,11 +82,176 @@ class _RoutineManagerSheetState extends State<_RoutineManagerSheet> {
       return;
     }
 
+    final preset = SampleWorkoutData.defaultPresetFor(name);
+    final weight = _newExerciseWeight == 40 ? preset.weight : _newExerciseWeight;
+    final reps = _newExerciseReps == 10 ? preset.reps : _newExerciseReps;
+
     setState(() {
-      _exercises.add(ExerciseItem(name: name, sets: _newExerciseSets));
+      _exercises.add(
+        ExerciseItem(
+          name: name,
+          sets: _newExerciseSets,
+          restSeconds: preset.restSeconds,
+          setEntries: List<WorkoutSet>.filled(
+            _newExerciseSets,
+            WorkoutSet(weight: weight, reps: reps),
+          ),
+        ),
+      );
       _newExerciseController.clear();
       _newExerciseSets = widget.store.defaultSets;
+      _newExerciseWeight = 40;
+      _newExerciseReps = 10;
     });
+  }
+
+  void _updateAllSetsForExercise(
+    int index, {
+    double? weight,
+    int? reps,
+    int? restSeconds,
+    String? memo,
+  }) {
+    final current = _exercises[index];
+    final nextEntries = current.entries
+        .map(
+          (s) => s.copyWith(
+            weight: weight ?? s.weight,
+            reps: reps ?? s.reps,
+          ),
+        )
+        .toList();
+    setState(() {
+      _exercises[index] = current.copyWith(
+        setEntries: nextEntries,
+        restSeconds: restSeconds,
+        memo: memo,
+      );
+    });
+  }
+
+  Future<void> _editExerciseDetail(int index) async {
+    final item = _exercises[index];
+    double weight = item.primaryWeight;
+    int reps = item.primaryReps;
+    int rest = item.restSeconds;
+    final memoController = TextEditingController(text: item.memo);
+
+    await showDialog<void>(
+      context: context,
+      useRootNavigator: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text('${item.name} 상세 설정'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      '목표 중량 (kg)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    WeightStepperControl(
+                      weight: weight,
+                      onChanged: (v) => setDialogState(() => weight = v),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      '목표 횟수 (회)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    SetStepperControl(
+                      height: 42,
+                      value: reps,
+                      suffix: '회',
+                      onDecrement: () {
+                        if (reps > 1) setDialogState(() => reps--);
+                      },
+                      onIncrement: () {
+                        if (reps < 200) setDialogState(() => reps++);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      '휴식 시간 (초)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final sec in [60, 75, 90, 120, 150])
+                          ChoiceChip(
+                            label: Text('$sec초'),
+                            selected: rest == sec,
+                            showCheckmark: false,
+                            selectedColor: AppColors.primary,
+                            labelStyle: TextStyle(
+                              fontSize: 12,
+                              color: rest == sec
+                                  ? Colors.white
+                                  : AppColors.textPrimary,
+                            ),
+                            onSelected: (_) =>
+                                setDialogState(() => rest = sec),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: memoController,
+                      decoration: const InputDecoration(
+                        labelText: '운동 메모 (선택)',
+                        hintText: '예: 견갑 고정, 드롭세트',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('취소'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                  ),
+                  onPressed: () {
+                    _updateAllSetsForExercise(
+                      index,
+                      weight: weight,
+                      reps: reps,
+                      restSeconds: rest,
+                      memo: memoController.text.trim(),
+                    );
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: const Text('적용'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    memoController.dispose();
   }
 
   void _saveRoutine() {
@@ -110,7 +277,7 @@ class _RoutineManagerSheetState extends State<_RoutineManagerSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
       child: SizedBox(
-        height: 620,
+        height: 640,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -217,19 +384,47 @@ class _RoutineManagerSheetState extends State<_RoutineManagerSheet> {
                           child: Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  item.name,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                child: InkWell(
+                                  onTap: () => _editExerciseDetail(index),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.name,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${item.primaryWeight > 0 ? '${formatWeight(item.primaryWeight)}kg' : '맨몸'} · ${item.primaryReps}회 · 휴식 ${item.restSeconds}초',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
+                              IconButton(
+                                onPressed: () => _editExerciseDetail(index),
+                                tooltip: '무게/횟수 상세 설정',
+                                icon: const Icon(
+                                  Icons.tune,
+                                  size: 18,
+                                  color: AppColors.primary,
+                                ),
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.all(6),
+                              ),
                               SizedBox(
-                                width: 124,
+                                width: 112,
                                 child: SetStepperControl(
-                                  height: 38,
+                                  height: 36,
                                   value: item.sets,
                                   onDecrement: () {
                                     if (item.sets <= 1) return;

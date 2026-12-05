@@ -7,7 +7,9 @@ import '../widgets/edit_record_sheet.dart';
 import '../widgets/workout_common_widgets.dart';
 import '../widgets/workout_dialogs.dart';
 
-/// Tab 3: Workout log history with date-grouped & filtered all-records views.
+enum _HistoryViewMode { byDate, calendar, all }
+
+/// Tab 3: Clean workout log history with date-grouped, monthly calendar, and searchable all-records views.
 class WorkoutHistoryScreen extends StatefulWidget {
   const WorkoutHistoryScreen({
     super.key,
@@ -23,8 +25,26 @@ class WorkoutHistoryScreen extends StatefulWidget {
 }
 
 class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
-  bool _showByDate = true;
+  _HistoryViewMode _viewMode = _HistoryViewMode.byDate;
   String _selectedBodyFilter = '전체';
+  bool _sortByVolume = false;
+  final TextEditingController _searchController = TextEditingController();
+  late DateTime _focusedMonth;
+  late DateTime _selectedCalendarDate;
+
+  @override
+  void initState() {
+    super.initState();
+    final active = widget.store.activeDate;
+    _focusedMonth = DateTime(active.year, active.month, 1);
+    _selectedCalendarDate = DateTime(active.year, active.month, active.day);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _confirmDeleteRecord(
     BuildContext context,
@@ -75,6 +95,8 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       listenable: widget.store,
       builder: (context, _) {
         final records = widget.store.records;
+        final query = _searchController.text.trim();
+        final personalRecords = widget.store.personalRecords;
 
         return DarkHeaderPage(
           title: '운동 기록',
@@ -84,17 +106,17 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
           body: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
                 child: _HistorySegmentedControl(
-                  showByDate: _showByDate,
-                  onChanged: (byDate) => setState(() => _showByDate = byDate),
+                  mode: _viewMode,
+                  onChanged: (mode) => setState(() => _viewMode = mode),
                 ),
               ),
               Expanded(
-                child: records.isEmpty
+                child: records.isEmpty && _viewMode != _HistoryViewMode.calendar
                     ? _EmptyHistoryState(onAddPressed: widget.onNavigateToAdd)
-                    : _showByDate
-                        ? _DateGroupedList(
+                    : switch (_viewMode) {
+                        _HistoryViewMode.byDate => _DateGroupedList(
                             records: records,
                             onEdit: (record) => showEditRecordSheet(
                               context,
@@ -103,10 +125,38 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                             ),
                             onDelete: (record) =>
                                 _confirmDeleteRecord(context, record),
-                          )
-                        : _AllRecordsList(
+                          ),
+                        _HistoryViewMode.calendar => _MonthlyCalendarView(
+                            store: widget.store,
+                            focusedMonth: _focusedMonth,
+                            selectedDate: _selectedCalendarDate,
+                            onChangeMonth: (month) =>
+                                setState(() => _focusedMonth = month),
+                            onSelectDate: (date) =>
+                                setState(() => _selectedCalendarDate = date),
+                            onEditRecord: (record) => showEditRecordSheet(
+                              context,
+                              widget.store,
+                              record,
+                            ),
+                            onDeleteRecord: (record) =>
+                                _confirmDeleteRecord(context, record),
+                            onAddForDate: (date) {
+                              widget.store.setActiveDate(date);
+                              widget.onNavigateToAdd();
+                            },
+                          ),
+                        _HistoryViewMode.all => _AllRecordsList(
                             records: records,
+                            personalRecords: personalRecords,
                             selectedFilter: _selectedBodyFilter,
+                            searchController: _searchController,
+                            searchQuery: query,
+                            sortByVolume: _sortByVolume,
+                            onSearchChanged: () => setState(() {}),
+                            onToggleSort: () => setState(
+                              () => _sortByVolume = !_sortByVolume,
+                            ),
                             onFilterChanged: (filter) =>
                                 setState(() => _selectedBodyFilter = filter),
                             onEditRecord: (record) => showEditRecordSheet(
@@ -121,6 +171,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                               );
                             },
                           ),
+                      },
               ),
             ],
           ),
@@ -132,12 +183,12 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
 
 class _HistorySegmentedControl extends StatelessWidget {
   const _HistorySegmentedControl({
-    required this.showByDate,
+    required this.mode,
     required this.onChanged,
   });
 
-  final bool showByDate;
-  final ValueChanged<bool> onChanged;
+  final _HistoryViewMode mode;
+  final ValueChanged<_HistoryViewMode> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -152,15 +203,22 @@ class _HistorySegmentedControl extends StatelessWidget {
           Expanded(
             child: _SegmentButton(
               label: '날짜별 기록',
-              selected: showByDate,
-              onTap: () => onChanged(true),
+              selected: mode == _HistoryViewMode.byDate,
+              onTap: () => onChanged(_HistoryViewMode.byDate),
+            ),
+          ),
+          Expanded(
+            child: _SegmentButton(
+              label: '캘린더',
+              selected: mode == _HistoryViewMode.calendar,
+              onTap: () => onChanged(_HistoryViewMode.calendar),
             ),
           ),
           Expanded(
             child: _SegmentButton(
               label: '전체 기록',
-              selected: !showByDate,
-              onTap: () => onChanged(false),
+              selected: mode == _HistoryViewMode.all,
+              onTap: () => onChanged(_HistoryViewMode.all),
             ),
           ),
         ],
@@ -186,7 +244,7 @@ class _SegmentButton extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: selected ? AppColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(24),
@@ -195,7 +253,7 @@ class _SegmentButton extends StatelessWidget {
           label,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             color: selected ? Colors.white : AppColors.textSecondary,
           ),
@@ -221,87 +279,371 @@ class _DateGroupedList extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
       itemCount: records.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 16),
+      separatorBuilder: (_, _) => const SizedBox(height: 14),
       itemBuilder: (context, index) {
         final record = records[index];
-        return WorkoutSectionCard(
-          headerIcon: Icons.calendar_today_outlined,
-          headerTitle: record.dateLabel,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                onPressed: () => onEdit(record),
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 20,
-                  color: AppColors.textPrimary,
-                ),
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-              const SizedBox(width: 6),
-              IconButton(
-                onPressed: () => onDelete(record),
-                icon: const Icon(
-                  Icons.delete_outline,
-                  size: 20,
-                  color: AppColors.textPrimary,
-                ),
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-            ],
+        return _RecordCard(
+          record: record,
+          onEdit: () => onEdit(record),
+          onDelete: () => onDelete(record),
+        );
+      },
+    );
+  }
+}
+
+class _RecordCard extends StatelessWidget {
+  const _RecordCard({
+    required this.record,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final WorkoutRecord record;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  String get _summaryLine {
+    final parts = <String>['${record.totalSets}세트'];
+    if (record.totalVolume > 0) {
+      parts.add('${formatVolume(record.totalVolume)}kg');
+    }
+    if (record.durationMinutes > 0) {
+      parts.add('${record.durationMinutes}분');
+    }
+    return parts.join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return WorkoutSectionCard(
+      headerIcon: Icons.calendar_today_outlined,
+      headerTitle: record.dateLabel,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: onEdit,
+            icon: const Icon(
+              Icons.edit_outlined,
+              size: 20,
+              color: AppColors.textPrimary,
+            ),
+            constraints: const BoxConstraints(),
+            padding: const EdgeInsets.all(4),
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(width: 6),
+          IconButton(
+            onPressed: onDelete,
+            icon: const Icon(
+              Icons.delete_outline,
+              size: 20,
+              color: AppColors.textPrimary,
+            ),
+            constraints: const BoxConstraints(),
+            padding: const EdgeInsets.all(4),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.fitness_center,
-                      size: 18,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      record.bodyPart,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
+                const Icon(
+                  Icons.fitness_center,
+                  size: 17,
+                  color: AppColors.primary,
                 ),
-                const SizedBox(height: 10),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.fieldFill,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
+                const SizedBox(width: 6),
+                Text(
+                  record.bodyPart,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
                   ),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < record.exercises.length; i++) ...[
-                        if (i > 0)
-                          const Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: AppColors.border,
-                          ),
-                        ExerciseRowTile(exercise: record.exercises[i]),
-                      ],
-                    ],
+                ),
+                const Spacer(),
+                Text(
+                  _summaryLine,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
                   ),
                 ),
               ],
             ),
+            if (record.memo.isNotEmpty) ...[
+              const SizedBox(height: 5),
+              Text(
+                record.memo,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.fieldFill,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < record.exercises.length; i++) ...[
+                    if (i > 0)
+                      const Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: AppColors.border,
+                      ),
+                    ExerciseRowTile(exercise: record.exercises[i]),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MonthlyCalendarView extends StatelessWidget {
+  const _MonthlyCalendarView({
+    required this.store,
+    required this.focusedMonth,
+    required this.selectedDate,
+    required this.onChangeMonth,
+    required this.onSelectDate,
+    required this.onEditRecord,
+    required this.onDeleteRecord,
+    required this.onAddForDate,
+  });
+
+  final WorkoutStore store;
+  final DateTime focusedMonth;
+  final DateTime selectedDate;
+  final ValueChanged<DateTime> onChangeMonth;
+  final ValueChanged<DateTime> onSelectDate;
+  final ValueChanged<WorkoutRecord> onEditRecord;
+  final ValueChanged<WorkoutRecord> onDeleteRecord;
+  final ValueChanged<DateTime> onAddForDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final daysInMonth = DateTime(
+      focusedMonth.year,
+      focusedMonth.month + 1,
+      0,
+    ).day;
+    final firstWeekdaySundayZero =
+        DateTime(focusedMonth.year, focusedMonth.month, 1).weekday % 7;
+    final byDay = store.recordsByDayInMonth(
+      focusedMonth.year,
+      focusedMonth.month,
+    );
+
+    final monthRecords = byDay.values.expand((list) => list).toList();
+    final monthSets = monthRecords.fold(0, (s, r) => s + r.totalSets);
+    final monthVolume = monthRecords.fold(0.0, (s, r) => s + r.totalVolume);
+    final selectedDayRecords = store.recordsForDate(selectedDate);
+
+    const weekdayHeaders = ['일', '월', '화', '수', '목', '금', '토'];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
           ),
-        );
-      },
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => onChangeMonth(
+                      DateTime(focusedMonth.year, focusedMonth.month - 1, 1),
+                    ),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Text(
+                      '${focusedMonth.year}년 ${focusedMonth.month}월',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => onChangeMonth(
+                      DateTime(focusedMonth.year, focusedMonth.month + 1, 1),
+                    ),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  for (final label in weekdayHeaders)
+                    Expanded(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: firstWeekdaySundayZero + daysInMonth,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 4,
+                  crossAxisSpacing: 4,
+                  childAspectRatio: 1.0,
+                ),
+                itemBuilder: (context, index) {
+                  if (index < firstWeekdaySundayZero) {
+                    return const SizedBox.shrink();
+                  }
+                  final day = index - firstWeekdaySundayZero + 1;
+                  final cellDate = DateTime(
+                    focusedMonth.year,
+                    focusedMonth.month,
+                    day,
+                  );
+                  final hasWorkout = byDay.containsKey(day);
+                  final isSelected = selectedDate.year == cellDate.year &&
+                      selectedDate.month == cellDate.month &&
+                      selectedDate.day == cellDate.day;
+
+                  return InkWell(
+                    onTap: () => onSelectDate(cellDate),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.primary
+                            : (hasWorkout
+                                ? AppColors.mintSoft
+                                : Colors.transparent),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '$day',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: isSelected || hasWorkout
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: hasWorkout
+                                  ? (isSelected
+                                      ? Colors.white
+                                      : AppColors.primary)
+                                  : Colors.transparent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: AppColors.border),
+              const SizedBox(height: 10),
+              Text(
+                '이달 운동 ${byDay.length}일 · $monthSets세트 · ${formatVolume(monthVolume)}kg',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                formatKoreanDate(selectedDate),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => onAddForDate(selectedDate),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('기록 추가'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (selectedDayRecords.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Text(
+              '선택한 날짜에 저장된 운동 기록이 없습니다.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+          )
+        else
+          for (var i = 0; i < selectedDayRecords.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            _RecordCard(
+              record: selectedDayRecords[i],
+              onEdit: () => onEditRecord(selectedDayRecords[i]),
+              onDelete: () => onDeleteRecord(selectedDayRecords[i]),
+            ),
+          ],
+      ],
     );
   }
 }
@@ -309,14 +651,26 @@ class _DateGroupedList extends StatelessWidget {
 class _AllRecordsList extends StatelessWidget {
   const _AllRecordsList({
     required this.records,
+    required this.personalRecords,
     required this.selectedFilter,
+    required this.searchController,
+    required this.searchQuery,
+    required this.sortByVolume,
+    required this.onSearchChanged,
+    required this.onToggleSort,
     required this.onFilterChanged,
     required this.onEditRecord,
     required this.onDeleteExercise,
   });
 
   final List<WorkoutRecord> records;
+  final Map<String, double> personalRecords;
   final String selectedFilter;
+  final TextEditingController searchController;
+  final String searchQuery;
+  final bool sortByVolume;
+  final VoidCallback onSearchChanged;
+  final VoidCallback onToggleSort;
   final ValueChanged<String> onFilterChanged;
   final ValueChanged<WorkoutRecord> onEditRecord;
   final void Function(String recordId, int exerciseIndex) onDeleteExercise;
@@ -324,44 +678,122 @@ class _AllRecordsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filters = ['전체', ...SampleWorkoutData.bodyParts];
+    final q = searchQuery.toLowerCase();
     final entries = [
       for (final record in records)
         if (selectedFilter == '전체' || record.bodyPart == selectedFilter)
           for (var i = 0; i < record.exercises.length; i++)
-            (
-              record: record,
-              exerciseIndex: i,
-              exercise: record.exercises[i],
-            ),
+            if (q.isEmpty ||
+                record.exercises[i].name.toLowerCase().contains(q) ||
+                record.bodyPart.toLowerCase().contains(q) ||
+                record.exercises[i].memo.toLowerCase().contains(q))
+              (
+                record: record,
+                exerciseIndex: i,
+                exercise: record.exercises[i],
+              ),
     ];
+
+    if (sortByVolume) {
+      entries.sort(
+        (a, b) => b.exercise.totalVolume.compareTo(a.exercise.totalVolume),
+      );
+    }
 
     return Column(
       children: [
-        SizedBox(
-          height: 40,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            itemCount: filters.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final filter = filters[index];
-              final selected = filter == selectedFilter;
-              return ChoiceChip(
-                label: Text(filter),
-                selected: selected,
-                showCheckmark: false,
-                selectedColor: AppColors.primary,
-                backgroundColor: AppColors.surface,
-                side: const BorderSide(color: AppColors.border),
-                labelStyle: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : AppColors.textPrimary,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+          child: TextField(
+            controller: searchController,
+            onChanged: (_) => onSearchChanged(),
+            decoration: InputDecoration(
+              hintText: '종목, 부위, 메모 검색',
+              hintStyle: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+              prefixIcon: const Icon(
+                Icons.search,
+                size: 20,
+                color: AppColors.textSecondary,
+              ),
+              suffixIcon: searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        searchController.clear();
+                        onSearchChanged();
+                      },
+                      icon: const Icon(Icons.clear, size: 18),
+                    ),
+              filled: true,
+              fillColor: AppColors.surface,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 38,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    itemCount: filters.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final filter = filters[index];
+                      final selected = filter == selectedFilter;
+                      return ChoiceChip(
+                        label: Text(filter),
+                        selected: selected,
+                        showCheckmark: false,
+                        selectedColor: AppColors.primary,
+                        backgroundColor: AppColors.surface,
+                        side: const BorderSide(color: AppColors.border),
+                        labelStyle: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: selected ? Colors.white : AppColors.textPrimary,
+                        ),
+                        onSelected: (_) => onFilterChanged(filter),
+                      );
+                    },
+                  ),
                 ),
-                onSelected: (_) => onFilterChanged(filter),
-              );
-            },
+              ),
+              ActionChip(
+                avatar: Icon(
+                  sortByVolume ? Icons.bolt : Icons.schedule,
+                  size: 15,
+                  color: AppColors.primary,
+                ),
+                label: Text(
+                  sortByVolume ? '볼륨순' : '최신순',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+                backgroundColor: AppColors.mintSoft,
+                side: const BorderSide(color: AppColors.border),
+                onPressed: onToggleSort,
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 10),
@@ -369,7 +801,7 @@ class _AllRecordsList extends StatelessWidget {
           child: entries.isEmpty
               ? const Center(
                   child: Text(
-                    '선택한 부위의 운동 기록이 없습니다.',
+                    '선택한 조건의 운동 기록이 없습니다.',
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                 )
@@ -379,6 +811,10 @@ class _AllRecordsList extends StatelessWidget {
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final item = entries[index];
+                    final pr = personalRecords[item.exercise.name] ?? 0;
+                    final isPr = item.exercise.maxWeight > 0 &&
+                        (item.exercise.maxWeight - pr).abs() < 0.01;
+
                     return InkWell(
                       onTap: () => onEditRecord(item.record),
                       borderRadius: BorderRadius.circular(14),
@@ -398,13 +834,26 @@ class _AllRecordsList extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    item.exercise.name,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
-                                    ),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          item.exercise.name,
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                      if (isPr) ...[
+                                        const SizedBox(width: 6),
+                                        const InfoPillBadge(
+                                          icon: Icons.emoji_events_outlined,
+                                          label: 'PR',
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
@@ -417,13 +866,26 @@ class _AllRecordsList extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            Text(
-                              '${item.exercise.sets}세트',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primary,
-                              ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  item.exercise.detailSummary,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                                if (item.exercise.totalVolume > 0)
+                                  Text(
+                                    '총 ${formatVolume(item.exercise.totalVolume)}kg',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                              ],
                             ),
                             const SizedBox(width: 4),
                             IconButton(
