@@ -107,14 +107,13 @@ function num(slide, n, x, y, d, fill, name) {
 pres.addSection({ title: '소개' });
 let s = pres.addSlide({ masterName: 'COVER_DARK', sectionTitle: '소개' });
 s.addText('2023136099 최형선', { placeholder: 'kicker' });
-s.addText([{ text: '짐노트', options: { fontSize: 72, breakLine: true } }, { text: '운동 루틴이랑 기록을', options: { fontSize: 24, color: 'A8D5BE', breakLine: true } }, { text: '한 곳에서 관리하는 앱', options: { fontSize: 24, color: 'A8D5BE' } }], { placeholder: 'title' });
+s.addText([{ text: '짐노트', options: { fontSize: 72, breakLine: true } }, { text: '운동 루틴과 기록을', options: { fontSize: 24, color: 'A8D5BE', breakLine: true } }, { text: '한곳에서 관리하는 앱', options: { fontSize: 24, color: 'A8D5BE' } }], { placeholder: 'title' });
 {
   const h = 5.6, w = h * RATIO, g = 0.3, x0 = 13.333 - 0.6 - (3 * w + 2 * g), y = 0.75;
   [['cut_00_첫화면.png', '오늘의 운동', '세트 끝날 때마다 체크'], ['cut_07_운동기록추가.png', '운동 기록', '루틴에 없는 운동 추가'], ['cut_06_기록목록.png', '기록 목록', '날짜별로 다시 보기']].forEach(([f, t, d], i) => {
     const x = x0 + i * (w + g);
     s.addImage({ objectName: t, altText: t + ' 화면', path: Z(f), x, y, w, h });
-    T(s, [{ text: t, options: { fontSize: 16, bold: true, color: 'FFFFFF', breakLine: true } }, { text: d, options: { fontSize: 12, color: 'A8D5BE' } }],
-      { objectName: t + ' 설명', x: x - 0.15, y: y + h + 0.12, w: w + 0.3, h: 0.65, align: 'center' });
+    T(s, t, { objectName: t + ' 설명', x: x - 0.15, y: y + h + 0.15, w: w + 0.3, h: 0.4, fontSize: 16, bold: true, color: 'FFFFFF', align: 'center' });
   });
 }
 s.addNotes(scriptNotes(1));
@@ -123,33 +122,29 @@ s.addNotes(scriptNotes(1));
 pres.addSection({ title: '문제' });
 s = pres.addSlide({ masterName: 'CONTENT', sectionTitle: '문제' });
 s.addText('문제', { placeholder: 'kicker' });
-s.addText('쉬다가 다시 가면 지난번에 뭘 했는지 모름', { placeholder: 'title' });
+s.addText('쉬었다 가면 지난번 운동이 기억나지 않습니다', { placeholder: 'title' });
 {
-  // left: what happened (vertical timeline)
-  const nx = 0.6, d = 0.45, tx = 1.3;
-  s.addShape(pres.shapes.LINE, { objectName: '쉰 기간 선', x: nx + d / 2, y: 1.75 + d, w: 0, h: 1.5 - d, line: { color: C.accent4, width: 2, dashType: 'dash' } });
-  s.addShape(pres.shapes.OVAL, { objectName: '평소 점', x: nx, y: 1.75, w: d, h: d, fill: { color: C.accent1 }, line: { color: C.accent1 } });
-  T(s, '평소처럼 운동', { objectName: '평소', x: tx, y: 1.75, w: 3, h: d, fontSize: 18, bold: true, color: C.text2, valign: 'middle' });
-  T(s, '몸이 아파서 한동안 쉼', { objectName: '쉰 기간', x: tx, y: 2.3, w: 3, h: 0.6, fontSize: 15, italic: true, color: C.accent4, valign: 'middle' });
-  s.addShape(pres.shapes.OVAL, { objectName: '복귀 점', x: nx, y: 3.25, w: d, h: d, fill: { color: C.accent3 }, line: { color: C.accent3 } });
-  T(s, '다시 헬스장에 감', { objectName: '복귀', x: tx, y: 3.25, w: 3, h: d, fontSize: 18, bold: true, color: C.text2, valign: 'middle' });
-  s.addShape(pres.shapes.ROUNDED_RECTANGULAR_CALLOUT, { objectName: '생각 말풍선', x: 4.1, y: 2.35, w: 2.8, h: 0.8, fill: { color: C.background1 }, line: { color: C.accent5, width: 1.5 } });
-  T(s, '지난번에\n몇 kg 했더라?', { objectName: '생각', x: 4.1, y: 2.35, w: 2.8, h: 0.8, fontSize: 16, bold: true, color: C.text2, align: 'center', valign: 'middle' });
-  box(s, '손해 상자', 0.5, 4.05, 6.4, 0.85, 'F6E3DA');
-  T(s, '무게를 처음부터 다시 맞추느라 운동 흐름이 끊김', { objectName: '손해', x: 0.7, y: 4.05, w: 6.1, h: 0.85, fontSize: 16, bold: true, color: C.accent3, valign: 'middle' });
-  T(s, '제가 직접 겪은 일입니다', { objectName: '근거', x: 0.5, y: 4.98, w: 6.4, h: 0.35, fontSize: 13, color: C.accent4 });
-  box(s, '가정 상자', 0.5, 5.5, 6.4, 1.35, C.background1, C.accent5);
-  T(s, [{ text: '아직 모르는 것', options: { fontSize: 13, bold: true, color: C.accent3, breakLine: true } }, { text: '운동 습관 만드는 데 진짜 도움이 될지', options: { fontSize: 16, bold: true, color: C.text2, breakLine: true } }, { text: '2주 써 보고, 친구한테도 써 보게 한 뒤 물어볼 예정', options: { fontSize: 13, color: C.text1 } }],
-    { objectName: '가정', x: 0.7, y: 5.5, w: 6.0, h: 1.35, valign: 'middle' });
+  // left: short story, no boxes
+  T(s, '직접 겪은 일', { objectName: '경험 라벨', x: 0.5, y: 1.75, w: 4.7, h: 0.35, fontSize: 14, bold: true, color: C.accent3 });
+  T(s, '몸이 아파 쉬었다가 다시 가니\n지난번 무게가 기억나지 않았습니다', { objectName: '경험', x: 0.5, y: 2.15, w: 4.8, h: 1.0, fontSize: 19, bold: true, color: C.text2 });
+  T(s, '무게를 다시 맞추느라 운동 흐름이 끊겼습니다', { objectName: '손해', x: 0.5, y: 3.3, w: 4.7, h: 0.75, fontSize: 15, color: C.text1 });
+  T(s, '아직 확인하지 못한 점', { objectName: '가정 라벨', x: 0.5, y: 4.95, w: 4.7, h: 0.35, fontSize: 14, bold: true, color: C.accent4 });
+  T(s, '운동 습관에 실제로 도움이 되는지\n2주 사용 후 친구에게 물어 확인할 예정입니다', { objectName: '가정', x: 0.5, y: 5.35, w: 4.8, h: 0.9, fontSize: 15, color: C.text1 });
 }
 {
-  // right: the app answer
-  const zx = 7.4, zy = 1.95, zw = 12.83 - 7.4;
-  T(s, '짐노트 기록 목록', { objectName: '해결 제목', x: zx, y: 1.5, w: zw, h: 0.4, fontSize: 16, bold: true, color: C.accent1 });
-  const zh = zoom(s, 'zoom_기록_1103.png', zx, zy, zw, 792, 635, '11월 3일 기록 확대');
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: '지난 무게 강조', x: zx + zw * 0.07, y: zy + zh * 0.385, w: zw * 0.86, h: zh * 0.215, rectRadius: 0.08,
+  // right: real screen + zoom
+  const ph = 5.45, pw = ph * RATIO, px = 12.83 - pw, py = 1.5;
+  s.addImage({ objectName: '기록 목록 화면', altText: '짐노트 기록 목록 화면', path: Z('crop_06_기록목록.png'), x: px, y: py, w: pw, h: ph,
+    shadow: { type: 'outer', color: '000000', opacity: 0.2, blur: 10, offset: 4, angle: 90 } });
+  const ry = py + ph * 0.452, rh = ph * 0.41;
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: '화면 강조', x: px - 0.02, y: ry, w: pw + 0.04, h: rh, rectRadius: 0.06, fill: { color: 'FFFFFF', transparency: 100 }, line: { color: C.accent3, width: 2.5 } });
+  const zw = 4.3, zx = px - 0.55 - zw, zh = zw * 635 / 792, zy = 2.75;
+  T(s, '지난번 무게를 보고 바로 이어서 시작합니다', { objectName: '해결', x: zx, y: zy - 0.55, w: zw + 0.3, h: 0.4, fontSize: 15, bold: true, color: C.accent1 });
+  zoom(s, 'zoom_기록_1103.png', zx, zy, zw, 792, 635, '11월 3일 기록 확대');
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: '지난 무게 강조', x: zx + zw * 0.07, y: zy + zh * 0.385, w: zw * 0.86, h: zh * 0.215, rectRadius: 0.06,
     fill: { color: 'FFFFFF', transparency: 100 }, line: { color: C.accent3, width: 3 } });
-  T(s, '지난번 무게와 횟수를 보고 그대로 이어서 시작', { objectName: '달라지는 점', x: zx, y: zy + zh + 0.15, w: zw, h: 0.45, fontSize: 16, bold: true, color: C.text2 });
+  line(s, zx + zw, zy, px - 0.02, ry, '확대선 위');
+  line(s, zx + zw, zy + zh, px - 0.02, ry + rh, '확대선 아래');
 }
 s.addNotes(scriptNotes(2));
 
@@ -157,21 +152,21 @@ s.addNotes(scriptNotes(2));
 pres.addSection({ title: '개발 과정' });
 s = pres.addSlide({ masterName: 'CONTENT', sectionTitle: '개발 과정' });
 s.addText('개발 과정', { placeholder: 'kicker' });
-s.addText('체크 안 한 세트까지 저장되던 문제', { placeholder: 'title' });
+s.addText('체크하지 않은 세트까지 저장되던 문제', { placeholder: 'title' });
 function step(slide, x, y, name) {
   slide.addShape(pres.shapes.CHEVRON, { objectName: name, x, y, w: 0.28, h: 0.45, fill: { color: C.accent5 }, line: { color: C.accent5 } });
 }
 // row 1: before -> fix -> result
 {
   const y = 1.65, h = 1.6;
-  T(s, '체크 없이 저장을 눌렀을 때', { objectName: '1행 제목', x: 0.5, y: y, w: 8, h: 0.35, fontSize: 15, bold: true, color: C.accent4 });
+  T(s, '체크 없이 저장했을 때', { objectName: '1행 제목', x: 0.5, y: y, w: 8, h: 0.35, fontSize: 15, bold: true, color: C.accent4 });
   const cy = y + 0.45;
   box(s, '처음 상자', 0.5, cy, 3.0, h, 'F6E3DA');
-  T(s, [{ text: '처음', options: { fontSize: 14, bold: true, color: C.accent3, breakLine: true } }, { text: '14세트 전부', options: { fontSize: 24, bold: true, color: C.accent3, breakLine: true } }, { text: '저장됨', options: { fontSize: 24, bold: true, color: C.accent3 } }],
+  T(s, [{ text: '처음', options: { fontSize: 14, bold: true, color: C.accent3, breakLine: true } }, { text: '체크 0개여도', options: { fontSize: 15, color: C.text1, breakLine: true } }, { text: '14세트 전부 저장', options: { fontSize: 22, bold: true, color: C.accent3 } }],
     { objectName: '처음', x: 0.75, y: cy, w: 2.6, h, valign: 'middle' });
   step(s, 3.66, cy + h / 2 - 0.22, '1행 화살표 1');
   box(s, '고친 내용 상자', 4.1, cy, 3.0, h, C.accent2);
-  T(s, [{ text: '고친 내용', options: { fontSize: 14, bold: true, color: C.accent1, breakLine: true } }, { text: '체크한 세트만 저장', options: { fontSize: 15, bold: true, color: C.text2, breakLine: true } }, { text: '체크 없으면 안내', options: { fontSize: 15, bold: true, color: C.text2, breakLine: true } }, { text: '저장 후 버튼 잠금', options: { fontSize: 15, bold: true, color: C.text2 } }],
+  T(s, [{ text: '고친 내용', options: { fontSize: 14, bold: true, color: C.accent1, breakLine: true } }, { text: '체크한 세트만 저장', options: { fontSize: 15, bold: true, color: C.text2, breakLine: true } }, { text: '체크가 없으면 안내', options: { fontSize: 15, bold: true, color: C.text2, breakLine: true } }, { text: '저장 후 버튼 비활성화', options: { fontSize: 15, bold: true, color: C.text2 } }],
     { objectName: '고친 내용', x: 4.35, y: cy, w: 2.6, h, valign: 'middle' });
   step(s, 7.26, cy + h / 2 - 0.22, '1행 화살표 2');
   const zw = h * 792 / 245;
@@ -180,7 +175,7 @@ function step(slide, x, y, name) {
 // row 2: goal check
 {
   const y = 4.3, h = 1.75;
-  T(s, '목표 확인: 4세트 중 2세트만 체크하고 저장', { objectName: '2행 제목', x: 0.5, y, w: 8, h: 0.35, fontSize: 15, bold: true, color: C.accent4 });
+  T(s, '목표 확인 · 4세트 중 2세트만 체크했을 때', { objectName: '2행 제목', x: 0.5, y, w: 8, h: 0.35, fontSize: 15, bold: true, color: C.accent4 });
   const cy = y + 0.45;
   const w1 = h * 792 / 320;
   zoom(s, 'zoom_세트체크.png', 0.5, cy, w1, 792, 320, '세트 체크 확대');
@@ -199,22 +194,22 @@ s.addNotes(scriptNotes(3));
 pres.addSection({ title: 'AI 활용' });
 s = pres.addSlide({ masterName: 'CONTENT', sectionTitle: 'AI 활용' });
 s.addText('AI 활용', { placeholder: 'kicker' });
-s.addText('AI한테 리뷰를 맡기고 골라서 고쳤습니다', { placeholder: 'title' });
+s.addText('AI에게 리뷰를 맡기고 필요한 것만 골라 고쳤습니다', { placeholder: 'title' });
 s.addText('다음: 시연 영상', { placeholder: 'foot' });
 T(s, [{ text: '18', options: { fontSize: 66, bold: true, color: C.accent4 } }, { text: '개', options: { fontSize: 20, bold: true, color: C.accent4 } }], { objectName: '제안 수', x: 0.5, y: 1.5, w: 2.0, h: 1.1, valign: 'bottom' });
 T(s, 'AI가 찾은 문제', { objectName: '제안 설명', x: 0.5, y: 2.65, w: 2.2, h: 0.35, fontSize: 14, color: C.accent4 });
 T(s, '›', { objectName: '화살', x: 2.6, y: 1.55, w: 0.6, h: 1.1, fontSize: 54, color: C.accent4, align: 'center', valign: 'bottom' });
 T(s, [{ text: '2', options: { fontSize: 66, bold: true, color: C.accent3 } }, { text: '개', options: { fontSize: 20, bold: true, color: C.accent3 } }], { objectName: '구현 수', x: 3.3, y: 1.5, w: 1.6, h: 1.1, valign: 'bottom' });
-T(s, '기록이 틀어지는 것만 고침', { objectName: '구현 설명', x: 3.3, y: 2.65, w: 3.3, h: 0.35, fontSize: 14, bold: true, color: C.accent3 });
-T(s, [{ text: '요청  ', options: { bold: true, color: C.accent1 } }, { text: '"사용자 입장에서 리뷰해 줘.\n코드는 고치지 말고 우선순위대로 제안만 해 줘"', options: {} }],
+T(s, '기록 정확성 관련만 수정', { objectName: '구현 설명', x: 3.3, y: 2.65, w: 3.3, h: 0.35, fontSize: 14, bold: true, color: C.accent3 });
+T(s, [{ text: '요청  ', options: { bold: true, color: C.accent1 } }, { text: '사용자 입장 리뷰 · 코드 수정 없이 우선순위별 제안', options: {} }],
   { objectName: '요청', x: 0.5, y: 3.35, w: 6.2, h: 0.75, fontSize: 15 });
-T(s, [{ text: '자료  ', options: { bold: true, color: C.accent1 } }, { text: '앱 코드 전체 (저장 함수에서 원인을 찾음)', options: {} }],
-  { objectName: '자료', x: 0.5, y: 4.35, w: 6.0, h: 0.4, fontSize: 15 });
+T(s, [{ text: '자료  ', options: { bold: true, color: C.accent1 } }, { text: '앱 코드 전체', options: {} }],
+  { objectName: '자료', x: 0.5, y: 3.95, w: 6.0, h: 0.4, fontSize: 15 });
 // AGENTS.md code card
 box(s, 'AGENTS 파일 상자', 7.0, 1.55, 5.8, 2.3, '1E2A24');
 T(s, 'AGENTS.md', { objectName: 'AGENTS 파일명', x: 7.25, y: 1.7, w: 5.3, h: 0.35, fontSize: 13, bold: true, color: 'A8D5BE', fontFace: 'Consolas' });
 T(s, '## 답변 규칙\n- 모든 답변의 끝에 (이해도{n}%) 표시\n- 이해도가 낮으면 불확실한 점을\n  한 줄로 밝히고, 필요하면 되묻는다', { objectName: 'AGENTS 규칙', x: 7.25, y: 2.15, w: 5.4, h: 1.6, fontSize: 15, color: 'E8F0EC', fontFace: 'Consolas' });
-T(s, [{ text: '적용  ', options: { bold: true, color: C.accent1 } }, { text: '"2번도 해 줘"라고만 했을 때, 어떤 2번으로 이해했는지 먼저 밝혀서 엉뚱한 걸 고치지 않음', options: {} }],
+T(s, [{ text: '적용  ', options: { bold: true, color: C.accent1 } }, { text: '모호한 요청도 먼저 확인해서 잘못된 수정을 막았습니다', options: {} }],
   { objectName: '규칙 적용', x: 7.0, y: 4.05, w: 5.8, h: 0.8, fontSize: 14 });
 // workflow
 const wf = ['리뷰', '구현', '자동 테스트', '화면 확인'];
@@ -224,7 +219,7 @@ wf.forEach((t, i) => {
   num(s, i + 1, wx0 + i * wstep, wy, 0.6, i === 3 ? C.accent3 : C.accent1, '단계 ' + t);
   T(s, t, { objectName: '단계 이름 ' + t, x: wx0 + i * wstep - 0.6, y: wy + 0.68, w: 1.8, h: 0.35, fontSize: 14, bold: true, color: C.text2, align: 'center' });
 });
-T(s, '화면 확인 단계에서\n저장 알림이 안 사라지는 버그를 찾아 고침', { objectName: '작업 순서 결과', x: 7.65, y: 5.7, w: 5.2, h: 0.8, fontSize: 15, color: C.text1, valign: 'middle' });
+T(s, '화면 확인 단계에서 사라지지 않는\n저장 알림을 찾아 고쳤습니다', { objectName: '작업 순서 결과', x: 7.65, y: 5.7, w: 5.2, h: 0.8, fontSize: 15, color: C.text1, valign: 'middle' });
 s.addNotes(scriptNotes(4));
 
 (async () => {
