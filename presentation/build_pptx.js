@@ -123,28 +123,34 @@ s.addNotes(scriptNotes(1));
 pres.addSection({ title: '문제' });
 s = pres.addSlide({ masterName: 'CONTENT', sectionTitle: '문제' });
 s.addText('문제', { placeholder: 'kicker' });
-s.addText('쉬었다 가면 마지막에 뭘 했는지 기억이 안 남', { placeholder: 'title' });
-[['몸이 아파서 한동안 못 감'], ['마지막 운동이 기억 안 남'], ['무게를 얼마로 할지 다시 고민']].forEach(([t], i) => {
-  const y = 1.75 + i * 0.85;
-  num(s, i + 1, 0.5, y, 0.5, i === 2 ? C.accent3 : C.accent1, '상황 ' + (i + 1));
-  T(s, t, { objectName: '상황 글 ' + (i + 1), x: 1.15, y, w: 3.9, h: 0.5, fontSize: 18, bold: true, color: C.text2, valign: 'middle' });
-});
-T(s, '제가 직접 겪은 일입니다', { objectName: '근거', x: 1.15, y: 4.25, w: 3.9, h: 0.35, fontSize: 14, color: C.accent4 });
+s.addText('쉬다가 다시 가면 지난번에 뭘 했는지 모름', { placeholder: 'title' });
 {
-  const px = 10.15, py = 1.5, ph = 5.45, pw = ph * RATIO;
-  s.addImage({ objectName: '기록 목록 화면', altText: '기록 목록 화면', path: Z('crop_06_기록목록.png'), x: px, y: py, w: pw, h: ph });
-  const hy = py + ph * 0.213, hh = ph * 0.215;
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: '강조 표시', x: px - 0.03, y: hy, w: pw + 0.06, h: hh, rectRadius: 0.08, fill: { color: 'FFFFFF', transparency: 100 }, line: { color: C.accent3, width: 3 } });
-  const zx = 5.45, zy = 1.95, zw = 4.15;
-  T(s, '기록 목록에서 날짜별로 바로 확인', { objectName: '확대 설명', x: zx, y: 1.5, w: zw, h: 0.4, fontSize: 16, bold: true, color: C.accent1 });
-  const zh = zoom(s, 'zoom_기록_1201.png', zx, zy, zw, 792, 380, '12월 1일 기록 확대');
-  line(s, zx + zw, zy, px - 0.03, hy, '확대선 위');
-  line(s, zx + zw, zy + zh, px - 0.03, hy + hh, '확대선 아래');
-  T(s, '체크만 하면 기록이 남아서\n쉬다 와도 지난번 운동부터 이어서 시작', { objectName: '달라지는 점', x: zx, y: zy + zh + 0.25, w: zw + 0.2, h: 0.85, fontSize: 15, color: C.text1 });
+  // left: what happened (vertical timeline)
+  const nx = 0.6, d = 0.45, tx = 1.3;
+  s.addShape(pres.shapes.LINE, { objectName: '쉰 기간 선', x: nx + d / 2, y: 1.75 + d, w: 0, h: 1.5 - d, line: { color: C.accent4, width: 2, dashType: 'dash' } });
+  s.addShape(pres.shapes.OVAL, { objectName: '평소 점', x: nx, y: 1.75, w: d, h: d, fill: { color: C.accent1 }, line: { color: C.accent1 } });
+  T(s, '평소처럼 운동', { objectName: '평소', x: tx, y: 1.75, w: 3, h: d, fontSize: 18, bold: true, color: C.text2, valign: 'middle' });
+  T(s, '몸이 아파서 한동안 쉼', { objectName: '쉰 기간', x: tx, y: 2.3, w: 3, h: 0.6, fontSize: 15, italic: true, color: C.accent4, valign: 'middle' });
+  s.addShape(pres.shapes.OVAL, { objectName: '복귀 점', x: nx, y: 3.25, w: d, h: d, fill: { color: C.accent3 }, line: { color: C.accent3 } });
+  T(s, '다시 헬스장에 감', { objectName: '복귀', x: tx, y: 3.25, w: 3, h: d, fontSize: 18, bold: true, color: C.text2, valign: 'middle' });
+  s.addShape(pres.shapes.ROUNDED_RECTANGULAR_CALLOUT, { objectName: '생각 말풍선', x: 4.1, y: 2.35, w: 2.8, h: 0.8, fill: { color: C.background1 }, line: { color: C.accent5, width: 1.5 } });
+  T(s, '지난번에\n몇 kg 했더라?', { objectName: '생각', x: 4.1, y: 2.35, w: 2.8, h: 0.8, fontSize: 16, bold: true, color: C.text2, align: 'center', valign: 'middle' });
+  box(s, '손해 상자', 0.5, 4.05, 6.4, 0.85, 'F6E3DA');
+  T(s, '무게를 처음부터 다시 맞추느라 운동 흐름이 끊김', { objectName: '손해', x: 0.7, y: 4.05, w: 6.1, h: 0.85, fontSize: 16, bold: true, color: C.accent3, valign: 'middle' });
+  T(s, '제가 직접 겪은 일입니다', { objectName: '근거', x: 0.5, y: 4.98, w: 6.4, h: 0.35, fontSize: 13, color: C.accent4 });
+  box(s, '가정 상자', 0.5, 5.5, 6.4, 1.35, C.background1, C.accent5);
+  T(s, [{ text: '아직 모르는 것', options: { fontSize: 13, bold: true, color: C.accent3, breakLine: true } }, { text: '운동 습관 만드는 데 진짜 도움이 될지', options: { fontSize: 16, bold: true, color: C.text2, breakLine: true } }, { text: '2주 써 보고, 친구한테도 써 보게 한 뒤 물어볼 예정', options: { fontSize: 13, color: C.text1 } }],
+    { objectName: '가정', x: 0.7, y: 5.5, w: 6.0, h: 1.35, valign: 'middle' });
 }
-box(s, '가정 상자', 0.5, 5.35, 4.6, 1.5, C.background1, C.accent5);
-T(s, [{ text: '아직 모르는 것', options: { fontSize: 13, bold: true, color: C.accent3, breakLine: true } }, { text: '운동 습관 만드는 데 진짜 도움이 될지', options: { fontSize: 15, bold: true, color: C.text2, breakLine: true } }, { text: '2주 써 보고, 친구한테도 써 보게 한 뒤 물어볼 예정', options: { fontSize: 13, color: C.text1 } }],
-  { objectName: '가정', x: 0.7, y: 5.45, w: 4.3, h: 1.3, valign: 'middle' });
+{
+  // right: the app answer
+  const zx = 7.4, zy = 1.95, zw = 12.83 - 7.4;
+  T(s, '짐노트 기록 목록', { objectName: '해결 제목', x: zx, y: 1.5, w: zw, h: 0.4, fontSize: 16, bold: true, color: C.accent1 });
+  const zh = zoom(s, 'zoom_기록_1103.png', zx, zy, zw, 792, 635, '11월 3일 기록 확대');
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: '지난 무게 강조', x: zx + zw * 0.07, y: zy + zh * 0.385, w: zw * 0.86, h: zh * 0.215, rectRadius: 0.08,
+    fill: { color: 'FFFFFF', transparency: 100 }, line: { color: C.accent3, width: 3 } });
+  T(s, '지난번 무게와 횟수를 보고 그대로 이어서 시작', { objectName: '달라지는 점', x: zx, y: zy + zh + 0.15, w: zw, h: 0.45, fontSize: 16, bold: true, color: C.text2 });
+}
 s.addNotes(scriptNotes(2));
 
 // ---------- 3 ----------
