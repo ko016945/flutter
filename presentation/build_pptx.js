@@ -152,20 +152,41 @@ pres.addSection({ title: '개발 과정' });
 s = pres.addSlide({ masterName: 'CONTENT', sectionTitle: '개발 과정' });
 s.addText('개발 과정', { placeholder: 'kicker' });
 s.addText('체크 안 한 세트까지 저장되던 문제', { placeholder: 'title' });
-box(s, '처음 상자', 0.5, 1.6, 2.85, 1.55, 'F6E3DA');
-T(s, [{ text: '처음', options: { fontSize: 14, bold: true, color: C.accent3, breakLine: true } }, { text: '체크 0개', options: { fontSize: 15, color: C.text1, breakLine: true } }, { text: '14세트 저장', options: { fontSize: 26, bold: true, color: C.accent3 } }],
-  { objectName: '처음', x: 0.7, y: 1.68, w: 2.5, h: 1.4, valign: 'middle' });
-box(s, '수정 후 상자', 3.55, 1.6, 2.85, 1.55, C.accent2);
-T(s, [{ text: '고친 뒤', options: { fontSize: 14, bold: true, color: C.accent1, breakLine: true } }, { text: '체크 0개', options: { fontSize: 15, color: C.text1, breakLine: true } }, { text: '저장 안 됨', options: { fontSize: 26, bold: true, color: C.accent1 } }],
-  { objectName: '수정 후', x: 3.75, y: 1.68, w: 2.5, h: 1.4, valign: 'middle' });
-T(s, '체크 없이 저장을 누르면', { objectName: '안내 설명', x: 0.5, y: 3.4, w: 5.9, h: 0.35, fontSize: 15, bold: true, color: C.text2 });
-zoom(s, 'zoom_안내문구.png', 0.5, 3.8, 5.9, 792, 245, '안내 문구 확대');
-T(s, '2세트만 체크하고 저장하면', { objectName: '체크 설명', x: 6.95, y: 1.6, w: 5.9, h: 0.35, fontSize: 15, bold: true, color: C.text2 });
-const h3 = zoom(s, 'zoom_세트체크.png', 6.95, 2.0, 5.85, 792, 320, '세트 체크 확대');
-zoom(s, 'zoom_저장완료.png', 6.95, 2.0 + h3 + 0.2, 5.85, 792, 235, '저장 완료 확대');
-box(s, '테스트 결과 상자', 0.5, 5.75, 5.9, 1.1, C.accent1);
-T(s, [{ text: '자동 테스트 · 4세트 중 2세트만 체크', options: { fontSize: 13, color: 'A8D5BE', breakLine: true } }, { text: '2세트, 1,200kg만 저장', options: { fontSize: 20, bold: true, color: 'FFFFFF' } }],
-  { objectName: '테스트 결과', x: 0.75, y: 5.75, w: 5.5, h: 1.1, valign: 'middle' });
+function step(slide, x, y, name) {
+  slide.addShape(pres.shapes.CHEVRON, { objectName: name, x, y, w: 0.28, h: 0.45, fill: { color: C.accent5 }, line: { color: C.accent5 } });
+}
+// row 1: before -> fix -> result
+{
+  const y = 1.65, h = 1.6;
+  T(s, '체크 없이 저장을 눌렀을 때', { objectName: '1행 제목', x: 0.5, y: y, w: 8, h: 0.35, fontSize: 15, bold: true, color: C.accent4 });
+  const cy = y + 0.45;
+  box(s, '처음 상자', 0.5, cy, 3.0, h, 'F6E3DA');
+  T(s, [{ text: '처음', options: { fontSize: 14, bold: true, color: C.accent3, breakLine: true } }, { text: '14세트 전부', options: { fontSize: 24, bold: true, color: C.accent3, breakLine: true } }, { text: '저장됨', options: { fontSize: 24, bold: true, color: C.accent3 } }],
+    { objectName: '처음', x: 0.75, y: cy, w: 2.6, h, valign: 'middle' });
+  step(s, 3.66, cy + h / 2 - 0.22, '1행 화살표 1');
+  box(s, '고친 내용 상자', 4.1, cy, 3.0, h, C.accent2);
+  T(s, [{ text: '고친 내용', options: { fontSize: 14, bold: true, color: C.accent1, breakLine: true } }, { text: '체크한 세트만 저장', options: { fontSize: 15, bold: true, color: C.text2, breakLine: true } }, { text: '체크 없으면 안내', options: { fontSize: 15, bold: true, color: C.text2, breakLine: true } }, { text: '저장 후 버튼 잠금', options: { fontSize: 15, bold: true, color: C.text2 } }],
+    { objectName: '고친 내용', x: 4.35, y: cy, w: 2.6, h, valign: 'middle' });
+  step(s, 7.26, cy + h / 2 - 0.22, '1행 화살표 2');
+  const zw = h * 792 / 245;
+  zoom(s, 'zoom_안내문구.png', 12.83 - zw, cy, zw, 792, 245, '안내 문구 확대');
+}
+// row 2: goal check
+{
+  const y = 4.3, h = 1.75;
+  T(s, '목표 확인: 4세트 중 2세트만 체크하고 저장', { objectName: '2행 제목', x: 0.5, y, w: 8, h: 0.35, fontSize: 15, bold: true, color: C.accent4 });
+  const cy = y + 0.45;
+  const w1 = h * 792 / 320;
+  zoom(s, 'zoom_세트체크.png', 0.5, cy, w1, 792, 320, '세트 체크 확대');
+  step(s, 0.5 + w1 + 0.16, cy + h / 2 - 0.22, '2행 화살표 1');
+  const x2 = 0.5 + w1 + 0.6, w2 = 3.6, h2 = w2 * 235 / 792;
+  zoom(s, 'zoom_저장완료.png', x2, cy + (h - h2) / 2, w2, 792, 235, '저장 완료 확대');
+  step(s, x2 + w2 + 0.16, cy + h / 2 - 0.22, '2행 화살표 2');
+  const x3 = x2 + w2 + 0.6;
+  box(s, '결과 상자', x3, cy, 12.83 - x3, h, C.accent1);
+  T(s, [{ text: '결과', options: { fontSize: 14, color: 'A8D5BE', breakLine: true } }, { text: '2세트', options: { fontSize: 28, bold: true, color: 'FFFFFF', breakLine: true } }, { text: '1,200kg만 저장', options: { fontSize: 18, bold: true, color: 'FFFFFF', breakLine: true } }, { text: '자동 테스트 통과', options: { fontSize: 12, color: 'A8D5BE' } }],
+    { objectName: '결과', x: x3 + 0.25, y: cy, w: 12.83 - x3 - 0.35, h, valign: 'middle' });
+}
 s.addNotes(scriptNotes(3));
 
 // ---------- 4 ----------
